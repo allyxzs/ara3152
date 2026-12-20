@@ -1,0 +1,19 @@
+{
+  "records": [
+    {
+      "ref": "Q",
+      "billed_cents": 400,
+      "paid_cents": 0
+    },
+    {
+      "ref": "Q",
+      "billed_cents": 0,
+      "paid_cents": 350
+    },
+    {
+      "ref": "K",
+      "billed_cents": 75,
+      "paid_cents": 75
+    }
+  ]
+}

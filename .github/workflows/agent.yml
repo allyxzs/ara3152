@@ -1,0 +1,41 @@
+name: Run agent
+on:
+  workflow_dispatch:
+    inputs:
+      language:
+        description: Idioma / Language
+        type: choice
+        options: [pt, en, es]
+        default: pt
+      document:
+        description: 'JSON · {"records": [...]}'
+        type: string
+        required: false
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Tests
+        run: python3 -m unittest -v
+      - name: Run
+        env:
+          AGENT_LANG: ${{ inputs.language }}
+          INPUT_JSON: ${{ inputs.document }}
+        shell: bash
+        run: |
+          if [[ -z "$INPUT_JSON" ]]; then
+            python3 agent.py --lang "$AGENT_LANG" --example > decisions.json
+          else
+            printf '%s' "$INPUT_JSON" | python3 agent.py --lang "$AGENT_LANG" > decisions.json
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decisions
+          path: decisions.json
+          if-no-files-found: error
