@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ARA 3152 · Invoice reconciliation</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;background:#dbeafe;color:#172554}
+header{background:linear-gradient(120deg,#172554,#1d4ed8);color:#fff;padding:2rem 1rem}
+.wrap{max-width:960px;margin:0 auto;padding:0 1rem}
+.icon{font-size:2.2rem;line-height:1}h1{margin:.4rem 0}header p{opacity:.92;max-width:42rem}
+.langs button{border:1px solid #ffffff88;background:transparent;color:#fff;border-radius:999px;padding:.3rem .8rem;cursor:pointer;margin-right:.4rem}
+.langs button[aria-pressed="true"]{background:#fff;color:#172554;font-weight:700}
+main{padding:1.2rem 0 2.5rem}.card{background:#fff;border-radius:16px;padding:1rem 1.2rem;box-shadow:0 6px 24px #0002;margin-bottom:1rem}
+.tablewrap{overflow-x:auto}table{border-collapse:collapse;min-width:640px;width:100%}
+th,td{padding:.35rem;text-align:left}input{width:100%;padding:.45rem;border:1px solid #cbd5e1;border-radius:8px}
+button.act{background:#1d4ed8;color:#fff;border:0;border-radius:999px;padding:.55rem 1.1rem;cursor:pointer;font-weight:600;margin:.2rem .3rem .2rem 0}
+button.ghost{background:#fff;color:#1d4ed8;border:1px solid #1d4ed8}
+pre{background:#172554;color:#f8fafc;border-radius:12px;padding:1rem;overflow-x:auto;min-height:3rem}
+.small{font-size:.9rem;opacity:.85}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<div class="langs" role="group" aria-label="Language">
+<button data-lang="en">EN</button><button data-lang="pt">PT</button><button data-lang="es">ES</button>
+</div>
+<div class="icon" aria-hidden="true">≋</div>
+<h1>ARA 3152 · <span id="title"></span></h1>
+<p id="intent"></p>
+</div></header>
+<main><div class="wrap">
+<section class="card" data-tool="logistics-3152">
+<h2 id="toolTitle"></h2>
+<div class="tablewrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div>
+<p>
+<button class="act" id="addBtn"></button>
+<button class="act ghost" id="sampleBtn"></button>
+<button class="act ghost" id="clearBtn"></button>
+<button class="act" id="runBtn"></button>
+</p>
+<h3 id="resultsTitle"></h3>
+<pre id="results" aria-live="polite"></pre>
+</section>
+<section class="card">
+<h2 id="howTitle"></h2>
+<p id="intent2"></p>
+<p class="small" id="pythonNote"></p>
+<p class="small" id="localNote"></p>
+</section>
+</div></main>
+<script id="agent-data" type="application/json">{"repo": "ara3152", "title": {"en": "Invoice reconciliation", "pt": "Conciliação de faturas", "es": "Conciliación de facturas"}, "intent": {"en": "Reconcile billed and paid cents by reference and flag differences.", "pt": "Conciliar cobranças e pagamentos em centavos por referência e destacar diferenças.", "es": "Conciliar cargos y pagos en centavos por referencia y señalar diferencias."}, "ui": {"en": {"tool": "Interactive tool", "add": "Add row", "sample": "Load sample", "clear": "Clear", "run": "Calculate", "results": "Results", "empty": "No decisions for these rows.", "invalid": "Check the rows: text fields cannot be blank and numbers must be whole numbers in range.", "local": "Local-first: rows and language stay only in this browser (localStorage). No account, nothing is sent anywhere.", "remove": "Remove", "how": "How it works", "python": "The original Python agent (agent.py) is kept in this repository; this page mirrors its logic in the browser."}, "pt": {"tool": "Ferramenta interativa", "add": "Adicionar linha", "sample": "Carregar exemplo", "clear": "Limpar", "run": "Calcular", "results": "Resultados", "empty": "Nenhuma decisão para estas linhas.", "invalid": "Confira as linhas: textos não podem ficar vazios e números devem ser inteiros no intervalo válido.", "local": "Local-first: linhas e idioma ficam só neste navegador (localStorage). Sem conta, nada é enviado.", "remove": "Remover", "how": "Como funciona", "python": "O agent Python original (agent.py) foi mantido neste repositório; esta página espelha a lógica dele no navegador."}, "es": {"tool": "Herramienta interactiva", "add": "Añadir fila", "sample": "Cargar ejemplo", "clear": "Limpiar", "run": "Calcular", "results": "Resultados", "empty": "Sin decisiones para estas filas.", "invalid": "Revisa las filas: los textos no pueden estar vacíos y los números deben ser enteros en el rango válido.", "local": "Local-first: las filas y el idioma quedan solo en este navegador (localStorage). Sin cuenta, nada se envía.", "remove": "Quitar", "how": "Cómo funciona", "python": "El agente Python original (agent.py) se mantiene en este repositorio; esta página refleja su lógica en el navegador."}}, "fields": [{"key": "ref", "type": "s", "label": {"en": "Reference", "pt": "Referência", "es": "Referencia"}}, {"key": "billed_cents", "type": "n", "label": {"en": "Billed (cents)", "pt": "Cobrado (centavos)", "es": "Cobrado (centavos)"}}, {"key": "paid_cents", "type": "n", "label": {"en": "Paid (cents)", "pt": "Pago (centavos)", "es": "Pagado (centavos)"}}], "sample": [{"ref": "INV-1", "billed_cents": 12000, "paid_cents": 12000}, {"ref": "INV-2", "billed_cents": 8500, "paid_cents": 8000}, {"ref": "INV-2", "billed_cents": 0, "paid_cents": 200}]}</script>
+<script>
+const DATA=JSON.parse(document.getElementById('agent-data').textContent);
+const NS=DATA.repo+":";
+let lang=localStorage.getItem(NS+'lang')||'en';
+if(!DATA.ui[lang])lang='en';
+let rows;
+try{rows=JSON.parse(localStorage.getItem(NS+'rows')||'null')||JSON.parse(JSON.stringify(DATA.sample));}catch(e){rows=JSON.parse(JSON.stringify(DATA.sample));}
+/*compute-start*/
+function compute(rows){const out=[];const groups={};for(const r of rows)(groups[r.ref]=groups[r.ref]||[]).push(r);for(const ref of Object.keys(groups)){const balance=groups[ref].reduce((s,r)=>s+r.billed_cents-r.paid_cents,0);if(balance)out.push({ref:ref,outstanding_cents:balance});}return out;}
+/*compute-end*/
+function blankRow(){const r={};for(const f of DATA.fields)r[f.key]=f.type==='s'?'':0;return r;}
+function save(){localStorage.setItem(NS+'rows',JSON.stringify(rows));localStorage.setItem(NS+'lang',lang);}
+function render(){
+  const ui=DATA.ui[lang];
+  document.documentElement.lang=lang==='pt'?'pt-BR':lang;
+  document.title='ARA '+DATA.repo.slice(3)+' · '+DATA.title[lang];
+  document.getElementById('title').textContent=DATA.title[lang];
+  document.getElementById('intent').textContent=DATA.intent[lang];
+  document.getElementById('intent2').textContent=DATA.intent[lang];
+  document.getElementById('toolTitle').textContent=ui.tool;
+  document.getElementById('howTitle').textContent=ui.how;
+  document.getElementById('resultsTitle').textContent=ui.results;
+  document.getElementById('addBtn').textContent=ui.add;
+  document.getElementById('sampleBtn').textContent=ui.sample;
+  document.getElementById('clearBtn').textContent=ui.clear;
+  document.getElementById('runBtn').textContent=ui.run;
+  document.getElementById('pythonNote').textContent=ui.python;
+  document.getElementById('localNote').textContent=ui.local;
+  document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
+  document.getElementById('thead').innerHTML='<tr>'+DATA.fields.map(f=>'<th>'+f.label[lang]+'</th>').join('')+'<th></th></tr>';
+  const tb=document.getElementById('tbody');tb.innerHTML='';
+  rows.forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    for(const f of DATA.fields){
+      const td=document.createElement('td');const inp=document.createElement('input');
+      inp.value=r[f.key];inp.dataset.i=i;inp.dataset.k=f.key;
+      if(f.type!=='s'){inp.type='number';inp.step='1';}
+      inp.setAttribute('aria-label',f.label[lang]);
+      inp.addEventListener('input',()=>{rows[i][f.key]=f.type==='s'?inp.value:Number(inp.value);save();});
+      td.appendChild(inp);tr.appendChild(td);
+    }
+    const td=document.createElement('td');const btn=document.createElement('button');
+    btn.textContent='×';btn.title=ui.remove;btn.setAttribute('aria-label',ui.remove);
+    btn.addEventListener('click',()=>{rows.splice(i,1);save();render();});
+    td.appendChild(btn);tr.appendChild(td);tb.appendChild(tr);
+  });
+}
+function valid(){
+  for(const r of rows)for(const f of DATA.fields){
+    const v=r[f.key];
+    if(f.type==='s'){if(!String(v).trim())return false;}
+    else{if(!Number.isInteger(v))return false;if(f.type==='n'&&v<0)return false;if(f.type==='p'&&v<=0)return false;}
+  }
+  return true;
+}
+document.querySelectorAll('[data-lang]').forEach(b=>b.addEventListener('click',()=>{lang=b.dataset.lang;save();render();}));
+document.getElementById('addBtn').addEventListener('click',()=>{rows.push(blankRow());save();render();});
+document.getElementById('sampleBtn').addEventListener('click',()=>{rows=JSON.parse(JSON.stringify(DATA.sample));save();render();});
+document.getElementById('clearBtn').addEventListener('click',()=>{rows=[blankRow()];save();render();document.getElementById('results').textContent='';});
+document.getElementById('runBtn').addEventListener('click',()=>{
+  const ui=DATA.ui[lang];const el=document.getElementById('results');
+  if(!valid()){el.textContent=ui.invalid;return;}
+  const out=compute(rows);
+  el.textContent=out.length?JSON.stringify(out,null,2):ui.empty;
+});
+render();
+</script>
+</body>
+</html>
